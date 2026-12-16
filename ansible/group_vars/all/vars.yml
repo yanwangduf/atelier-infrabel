@@ -1,0 +1,8 @@
+# ansible/group_vars/all/vars.yml
+release_name: demo
+image_tag: "1.0.0"
+chart_path: "{{ playbook_dir }}/../helm/demo-app"
+api_key: "{{ vault_api_key }}"
+registry_api_url: http://localhost:5001        # depuis AWX : http://registry.kube-system.svc
+smoke_base_url: http://localhost:8080          # depuis AWX : http://ingress-nginx-controller.ingress-nginx.svc
+# notify_webhook_url: https://...              # optionnel : webhook Teams, Slack ou Mattermost

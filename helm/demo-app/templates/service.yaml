@@ -1,0 +1,18 @@
+# templates/service.yaml
+{{- $root := . -}}
+{{- range $name, $c := .Values.components }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "demo-app.fullname" $root }}-{{ $name }}
+  labels:
+    {{- include "demo-app.labels" $root | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ $root.Release.Name }}
+    app.kubernetes.io/component: {{ $name }}
+  ports:
+    - port: {{ $c.port }}
+      targetPort: {{ $c.port }}
+{{- end }}

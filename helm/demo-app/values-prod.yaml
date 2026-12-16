@@ -1,0 +1,6 @@
+# values-prod.yaml
+global: { env: prod }
+components:
+  backend:  { replicas: 2 }
+  frontend: { replicas: 2 }
+ingress: { host: demo-prod.localhost }

@@ -1,0 +1,86 @@
+- name: Préparer le binaire helm
+  ansible.builtin.include_tasks: helm_binary.yml
+
+# 1. Pré-contrôle : l'image existe-t-elle dans le registry ?
+- name: Vérifier que demo-backend:{{ image_tag }} existe dans le registry
+  ansible.builtin.uri:
+    url: "{{ registry_api_url }}/v2/demo-backend/manifests/{{ image_tag }}"
+    method: HEAD
+    headers:
+      Accept: >-
+        application/vnd.oci.image.index.v1+json,
+        application/vnd.oci.image.manifest.v1+json,
+        application/vnd.docker.distribution.manifest.v2+json,
+        application/vnd.docker.distribution.manifest.list.v2+json
+  register: image_check
+  failed_when: false
+
+- name: Arrêter tout de suite si l'image est absente
+  ansible.builtin.assert:
+    that: image_check.status == 200
+    fail_msg: "L'image demo-backend:{{ image_tag }} n'existe pas : déploiement annulé, rien n'a été modifié."
+
+# 2. Mémoriser la version en place, pour pouvoir y revenir
+- name: Lire la release actuelle
+  kubernetes.core.helm_info:
+    binary_path: "{{ helm_bin }}"
+    host: "{{ lookup('env', 'K8S_AUTH_HOST') | default(omit, true) }}"
+    api_key: "{{ lookup('env', 'K8S_AUTH_API_KEY') | default(omit, true) }}"
+    validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default(omit, true) }}"
+    ca_cert: "{{ lookup('env', 'K8S_AUTH_SSL_CA_CERT') | default(omit, true) }}"
+    name: "{{ release_name }}"
+    release_namespace: "{{ app_namespace }}"
+  register: helm_before
+
+- name: Retenir le tag actuellement déployé
+  ansible.builtin.set_fact:
+    previous_tag: "{{ helm_before.status.values.components.backend.tag | default('') }}"
+  when: helm_before.status is defined
+
+# 3. Déployer et tester ; en cas d'échec, revenir en arrière
+- name: Déploiement avec test et retour arrière
+  block:
+    - name: Déployer la nouvelle version
+      ansible.builtin.include_tasks: helm_release.yml
+      vars: { deploy_tag: "{{ image_tag }}" }
+
+    - name: Test de fumée (l'API répond-elle avec la bonne version ?)
+      ansible.builtin.uri:
+        url: "{{ smoke_base_url }}/api/hello"
+        headers: { Host: "{{ app_host }}" }
+        return_content: true
+      register: smoke
+      retries: 10
+      delay: 3
+      until: smoke.status == 200 and smoke.json.version == image_tag
+
+  rescue:
+    - name: Redéployer la version précédente ({{ previous_tag | default('aucune') }})
+      ansible.builtin.include_tasks: helm_release.yml
+      vars: { deploy_tag: "{{ previous_tag }}" }
+      when: previous_tag | default('') | length > 0
+
+    - name: Alerter l'équipe
+      ansible.builtin.uri:
+        url: "{{ notify_webhook_url }}"
+        method: POST
+        body_format: json
+        body: { text: "ÉCHEC {{ release_name }} {{ image_tag }} en {{ app_namespace }} : retour en {{ previous_tag }}" }
+      when: notify_webhook_url is defined
+
+    - name: Faire échouer le job
+      ansible.builtin.fail:
+        msg: "Test de fumée KO pour {{ image_tag }} : version {{ previous_tag }} restaurée."
+
+# 4. Succès : résumé et notification
+- name: Résumé du déploiement
+  ansible.builtin.debug:
+    msg: "{{ release_name }} : {{ previous_tag | default('nouvelle installation') }} → {{ image_tag }} en {{ app_namespace }}, test OK"
+
+- name: Notifier le succès
+  ansible.builtin.uri:
+    url: "{{ notify_webhook_url }}"
+    method: POST
+    body_format: json
+    body: { text: "{{ release_name }} {{ image_tag }} déployé en {{ app_namespace }}" }
+  when: notify_webhook_url is defined

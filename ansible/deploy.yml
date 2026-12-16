@@ -1,0 +1,12 @@
+# ansible/deploy.yml
+- name: Déployer demo-app avec Helm
+  hosts: all
+  gather_facts: true
+  pre_tasks:
+    - name: Interdire un déploiement sans --limit (dev ou prod)
+      ansible.builtin.assert:
+        that: ansible_limit is defined
+        fail_msg: "Précise l'environnement avec --limit dev ou --limit prod"
+      run_once: true
+  roles:
+    - helm_deploy

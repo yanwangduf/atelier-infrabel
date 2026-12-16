@@ -1,0 +1,19 @@
+# roles/helm_deploy/tasks/helm_release.yml  (déploie le tag {{ deploy_tag }})
+- name: Déployer {{ release_name }} {{ deploy_tag }} dans {{ app_namespace }}
+  kubernetes.core.helm:
+    binary_path: "{{ helm_bin }}"
+    host: "{{ lookup('env', 'K8S_AUTH_HOST') | default(omit, true) }}"
+    api_key: "{{ lookup('env', 'K8S_AUTH_API_KEY') | default(omit, true) }}"
+    validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default(omit, true) }}"
+    ca_cert: "{{ lookup('env', 'K8S_AUTH_SSL_CA_CERT') | default(omit, true) }}"
+    name: "{{ release_name }}"
+    chart_ref: "{{ chart_path }}"
+    release_namespace: "{{ app_namespace }}"
+    values_files: ["{{ chart_path }}/{{ values_file }}"]
+    values:
+      components:
+        backend: { tag: "{{ deploy_tag }}" }
+      secret: { apiKey: "{{ api_key }}" }
+    atomic: true
+    wait: true
+    timeout: "{{ helm_wait_timeout }}"

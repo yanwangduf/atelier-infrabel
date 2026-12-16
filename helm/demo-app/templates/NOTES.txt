@@ -1,0 +1,3 @@
+# templates/NOTES.txt
+{{ .Chart.Name }} {{ .Chart.AppVersion }} déployé dans {{ .Release.Namespace }} ({{ .Values.global.env }}).
+Test : curl -H "Host: {{ .Values.ingress.host }}" http://localhost:8080/api/hello

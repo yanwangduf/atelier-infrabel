@@ -1,0 +1,4 @@
+# ansible/inventory/host_vars/demo-dev.yml
+app_namespace: demo-dev
+values_file: values-dev.yaml
+app_host: demo-dev.localhost

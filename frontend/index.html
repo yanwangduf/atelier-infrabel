@@ -1,0 +1,10 @@
+<!-- frontend/index.html -->
+<!doctype html>
+<html lang="fr"><body>
+  <h1>Atelier Infrabel</h1>
+  <pre id="out">chargement...</pre>
+  <script>
+    fetch('/api/hello').then(r => r.json())
+      .then(d => document.getElementById('out').textContent = JSON.stringify(d, null, 2));
+  </script>
+</body></html>

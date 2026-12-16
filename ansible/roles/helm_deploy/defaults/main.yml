@@ -1,0 +1,3 @@
+# ansible/roles/helm_deploy/defaults/main.yml
+helm_version: v3.17.0
+helm_wait_timeout: 5m

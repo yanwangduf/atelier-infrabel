@@ -1,0 +1,34 @@
+# values.yaml (valeurs par défaut)
+global:
+  env: local
+  registry: localhost:5000
+
+components:
+  backend:
+    image: demo-backend
+    tag: "1.0.0"
+    replicas: 1
+    port: 8080
+    readinessPath: /actuator/health/readiness
+    livenessPath: /actuator/health/liveness
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits:   { cpu: "1",  memory: 512Mi }
+  frontend:
+    image: demo-frontend
+    tag: "1.0.0"
+    replicas: 1
+    port: 8080
+    readinessPath: /
+    livenessPath: /
+    resources:
+      requests: { cpu: 50m, memory: 32Mi }
+      limits:   { cpu: 200m, memory: 64Mi }
+
+ingress:
+  enabled: true
+  className: nginx
+  host: demo.localhost
+
+secret:
+  apiKey: ""   # obligatoire, fourni par Ansible Vault

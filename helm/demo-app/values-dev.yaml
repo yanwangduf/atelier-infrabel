@@ -1,0 +1,3 @@
+# values-dev.yaml
+global: { env: dev }
+ingress: { host: demo-dev.localhost }
